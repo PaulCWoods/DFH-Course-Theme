@@ -1,0 +1,12 @@
+/*
+Theme Name: DFH Course Theme
+Theme URI: https://courses.designforhumans.blog
+Author: Paul Charles Woods
+Author URI: https://designforhumans.blog
+Description: Design for Humans courses, built on the Design For Humans component library. The styles are in css/ (built from css/src), loaded with the library in header.php.
+Version: 1.0.0
+Requires at least: 6.5
+Tested up to: 7.1
+Requires PHP: 8.1
+Text Domain: dfh
+*/

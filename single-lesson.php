@@ -235,7 +235,7 @@ get_header();
     <div class="toast-stack" popover="manual" role="status" aria-label="Notifications" id="dfh-toasts"></div>
 </main>
 <?php if ($playback_id): ?>
-    <script src="https://cdn.jsdelivr.net/npm/@mux/mux-player"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mux/mux-player@3.14.1"></script>
 <?php endif; ?>
 <script>
     (() => {

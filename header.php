@@ -10,19 +10,6 @@
     <!-- The browser's own bars match the page (--surface in the DFH theme) -->
     <meta name="theme-color" content="#f4f3f1" media="(prefers-color-scheme: light)">
     <meta name="theme-color" content="#1d1d1a" media="(prefers-color-scheme: dark)">
-    <?php
-    // Build page title as "[Page title] | Design for Humans Courses"
-    if (function_exists('is_singular') && is_singular()) {
-        $page_title = single_post_title('', false);
-    } elseif (function_exists('is_home') && (is_home() || is_front_page())) {
-        $page_title = get_bloginfo('name');
-    } elseif (function_exists('is_archive') && is_archive()) {
-        $page_title = get_the_archive_title();
-    } else {
-        $page_title = function_exists('wp_get_document_title') ? wp_get_document_title() : get_bloginfo('name');
-    }
-    ?>
-    <title><?php echo esc_html($page_title); ?> | Design for Humans Courses</title>
 
     <?php wp_head(); ?>
 
