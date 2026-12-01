@@ -8,7 +8,12 @@
  *  - META Boxes: admin meta boxes (Mux, Links, Stats, Downloads).
  *  - Helpers: Tree rendering, hierarchy numbering, and traversal.
  *  - Student Management & Progress: Roles, Access, and AJAX tracking.
+ *
+ * inc/protection.php keeps lesson content to people with access, on every
+ * route WordPress publishes it through.
  */
+
+require_once get_theme_file_path('inc/protection.php');
 
 /**
  * -------------------------------------------------------------------------
@@ -41,7 +46,9 @@ function dfh_register_lesson_cpt()
     $args = array(
         'labels' => $labels,
         'public' => true,
-        'has_archive' => true,
+        // No archive and no search results: the course page lists lessons
+        'has_archive' => false,
+        'exclude_from_search' => true,
         'publicly_queryable' => true,
         'show_ui' => true,
         'show_in_menu' => true,
@@ -1748,7 +1755,9 @@ function dfh_register_download_post_type()
             'singular_name' => __('Download', 'dfh'),
             'add_new_item' => __('Add New Download', 'dfh'),
         ),
-        'public' => true,
+        // Shown only inside lessons: no pages of their own
+        'public' => false,
+        'show_ui' => true,
         'has_archive' => false,
         'supports' => array('title', 'editor', 'thumbnail', 'excerpt'),
         'show_in_rest' => true, // Enables the Gutenberg block editor
