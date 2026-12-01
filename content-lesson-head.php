@@ -38,14 +38,6 @@ $playback_id = $args['playback_id'] ?? '';
                             <use href="#lock" />
                         </svg>
                     </button>
-                    <script>
-                        document.getElementById('video-stick-toggle').addEventListener('click', (event) => {
-                            const button = event.currentTarget;
-                            const on = button.getAttribute('aria-pressed') !== 'true';
-                            button.setAttribute('aria-pressed', String(on));
-                            document.documentElement.classList.toggle('video-stick', on);
-                        });
-                    </script>
                 <?php endif; ?>
                 <?php if (!empty($args['progress'])): ?>
                     <button type="button" class="button button--plain" commandfor="course-progress" command="show-modal">

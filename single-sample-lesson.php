@@ -50,8 +50,5 @@ get_template_part('content', 'lesson-head', array(
         </div>
     </article>
 </main>
-<?php if ($playback_id): ?>
-    <script src="https://cdn.jsdelivr.net/npm/@mux/mux-player@3.14.1"></script>
-<?php endif; ?>
 <?php
 get_footer();

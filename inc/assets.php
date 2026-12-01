@@ -1,6 +1,7 @@
 <?php
 /**
- * Assets: where the library's published CSS and DFH Shared Styles are loaded from.
+ * Assets: where the library's published CSS and DFH Shared Styles are loaded
+ * from, and the scripts each page needs.
  */
 
 /**
@@ -22,3 +23,32 @@ function dfh_shared_css()
 {
     return defined('DFH_SHARED_CSS') ? DFH_SHARED_CSS : 'https://cdn.jsdelivr.net/gh/PaulCWoods/dfh-shared-styles@0.5.1/dist/dfh-site.css';
 }
+
+/* A script from js/, versioned by its file's modified time */
+function dfh_enqueue_theme_script($handle, $file)
+{
+    $path = get_theme_file_path("js/{$file}");
+    wp_enqueue_script($handle, get_theme_file_uri("js/{$file}"), array(), filemtime($path), array('strategy' => 'defer', 'in_footer' => true));
+}
+
+/**
+ * Each page's scripts. A lesson's only for someone who can read it (the
+ * template shows them the gate otherwise); the video player and its toggle
+ * only where there's a video.
+ */
+function dfh_enqueue_scripts()
+{
+    $readable_lesson = is_singular('lesson') && dfh_user_can_read_lesson(get_queried_object_id());
+    if ($readable_lesson) {
+        dfh_enqueue_theme_script('dfh-lesson', 'lesson.js');
+        wp_add_inline_script('dfh-lesson', 'window.dfhLesson = ' . wp_json_encode(array('ajaxUrl' => admin_url('admin-ajax.php'))) . ';', 'before');
+    }
+    if (($readable_lesson || is_singular('sample-lesson')) && get_post_meta(get_queried_object_id(), 'mux_playback_id', true)) {
+        wp_enqueue_script('mux-player', 'https://cdn.jsdelivr.net/npm/@mux/mux-player@3.14.1', array(), null, array('strategy' => 'defer', 'in_footer' => true));
+        dfh_enqueue_theme_script('dfh-video-toggle', 'video-toggle.js');
+    }
+    if (is_page('register')) {
+        dfh_enqueue_theme_script('dfh-register-error', 'register-error.js');
+    }
+}
+add_action('wp_enqueue_scripts', 'dfh_enqueue_scripts');

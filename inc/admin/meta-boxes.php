@@ -278,38 +278,6 @@ function dfh_render_download_file_meta_box($post)
             style="color: #a00; <?php echo $pdf_url ? '' : 'display:none;'; ?>">Remove PDF</button>
     </div>
 
-    <script>
-        jQuery(document).ready(function ($) {
-            var file_frame;
-            $('#dfh_upload_pdf_button').on('click', function (e) {
-                e.preventDefault();
-                if (file_frame) {
-                    file_frame.open();
-                    return;
-                }
-                file_frame = wp.media.frames.file_frame = wp.media({
-                    title: 'Select PDF for Download',
-                    button: { text: 'Use this PDF' },
-                    library: { type: 'application/pdf' },
-                    multiple: false
-                });
-                file_frame.on('select', function () {
-                    var attachment = file_frame.state().get('selection').first().toJSON();
-                    $('#dfh_download_attachment_id').val(attachment.id);
-                    $('#dfh-pdf-preview').html('Selected File: <a href="' + attachment.url + '" target="_blank">' + attachment.url + '</a>');
-                    $('#dfh_remove_pdf_button').show();
-                });
-                file_frame.open();
-            });
-
-            $('#dfh_remove_pdf_button').on('click', function (e) {
-                e.preventDefault();
-                $('#dfh_download_attachment_id').val('');
-                $('#dfh-pdf-preview').text('No PDF selected.');
-                $(this).hide();
-            });
-        });
-    </script>
     <?php
 }
 
@@ -323,9 +291,10 @@ add_action('save_post_download', 'dfh_save_download_file');
 
 function dfh_enqueue_admin_media_scripts($hook)
 {
-    global $post;
-    if (($hook == 'post.new.php' || $hook == 'post.php') && 'download' === $post->post_type) {
+    if (in_array($hook, array('post-new.php', 'post.php'), true) && 'download' === get_current_screen()->post_type) {
         wp_enqueue_media();
+        $file = get_theme_file_path('js/admin-download.js');
+        wp_enqueue_script('dfh-admin-download', get_theme_file_uri('js/admin-download.js'), array('media-editor'), filemtime($file), array('in_footer' => true));
     }
 }
 add_action('admin_enqueue_scripts', 'dfh_enqueue_admin_media_scripts');

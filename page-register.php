@@ -76,10 +76,6 @@ get_template_part('content', 'course-header');
                                     <p class="text"><?php echo esc_html($registration_error); ?></p>
                                 </div>
                             </div>
-                            <script>
-                                document.title = 'Error: ' + document.title;
-                                document.getElementById('register-error').focus();
-                            </script>
                         <?php endif; ?>
                         <?php wp_nonce_field('dfh_register_action', 'dfh_register_nonce'); ?>
                         <?php if (isset($_REQUEST['redirect_to'])): ?>
