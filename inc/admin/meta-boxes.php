@@ -4,6 +4,36 @@
  * testimonial edit screens, and their saves.
  */
 
+/**
+ * Whether a meta box's fields may be saved: its nonce, not an autosave or a
+ * revision, and a user who can edit the post. Every save below starts here.
+ */
+function dfh_can_save($post_id, $nonce_field, $nonce_action)
+{
+    return isset($_POST[$nonce_field])
+        && wp_verify_nonce(sanitize_text_field(wp_unslash($_POST[$nonce_field])), $nonce_action)
+        && !(defined('DOING_AUTOSAVE') && DOING_AUTOSAVE)
+        && !wp_is_post_revision($post_id)
+        && current_user_can('edit_post', $post_id);
+}
+
+/* A posted value saved, or the meta removed when it's empty.
+   update_post_meta() unslashes what it's given, so it's given it slashed */
+function dfh_save_meta($post_id, $key, $value)
+{
+    if ('' === $value || 0 === $value || array() === $value) {
+        delete_post_meta($post_id, $key);
+    } else {
+        update_post_meta($post_id, $key, wp_slash($value));
+    }
+}
+
+/* A posted field, unslashed, or null when it wasn't sent */
+function dfh_posted($key)
+{
+    return isset($_POST[$key]) ? wp_unslash($_POST[$key]) : null;
+}
+
 // 1. Mux Meta Box Registration (for Lessons & Sample Lessons)
 function dfh_add_lesson_mux_meta_box()
 {
@@ -147,49 +177,20 @@ function dfh_render_sample_lesson_course_meta_box($post)
  */
 function dfh_save_lesson_meta_boxes($post_id)
 {
-    if (defined('DOING_AUTOSAVE') && DOING_AUTOSAVE) {
+    if (!in_array(get_post_type($post_id), array('lesson', 'sample-lesson'), true)) {
         return;
     }
-    if (!current_user_can('edit_post', $post_id)) {
-        return;
+    if (dfh_can_save($post_id, 'dfh_mux_nonce', 'dfh_save_mux_meta_box') && null !== dfh_posted('mux_playback_id')) {
+        dfh_save_meta($post_id, 'mux_playback_id', sanitize_text_field(dfh_posted('mux_playback_id')));
     }
-
-    $post_type = get_post_type($post_id);
-    if (!in_array($post_type, array('lesson', 'sample-lesson'), true)) {
-        return;
+    if (dfh_can_save($post_id, 'dfh_links_nonce', 'dfh_save_links_meta') && null !== dfh_posted('lesson_external_links')) {
+        dfh_save_meta($post_id, 'lesson_external_links', sanitize_textarea_field(dfh_posted('lesson_external_links')));
     }
-
-    // Save Mux ID
-    if (isset($_POST['dfh_mux_nonce']) && wp_verify_nonce($_POST['dfh_mux_nonce'], 'dfh_save_mux_meta_box')) {
-        if (isset($_POST['mux_playback_id'])) {
-            update_post_meta($post_id, 'mux_playback_id', sanitize_text_field($_POST['mux_playback_id']));
-        }
+    if (dfh_can_save($post_id, 'dfh_stats_nonce', 'dfh_save_stats_meta') && null !== dfh_posted('lesson_stats')) {
+        dfh_save_meta($post_id, 'lesson_stats', sanitize_textarea_field(dfh_posted('lesson_stats')));
     }
-
-    // Save External Links
-    if (isset($_POST['dfh_links_nonce']) && wp_verify_nonce($_POST['dfh_links_nonce'], 'dfh_save_links_meta')) {
-        if (isset($_POST['lesson_external_links'])) {
-            update_post_meta($post_id, 'lesson_external_links', sanitize_textarea_field($_POST['lesson_external_links']));
-        }
-    }
-
-    // Save Stats
-    if (isset($_POST['dfh_stats_nonce']) && wp_verify_nonce($_POST['dfh_stats_nonce'], 'dfh_save_stats_meta')) {
-        if (isset($_POST['lesson_stats'])) {
-            update_post_meta($post_id, 'lesson_stats', sanitize_textarea_field($_POST['lesson_stats']));
-        }
-    }
-
-    // Save Associated Course (Sample Lesson)
-    if (isset($_POST['dfh_sample_lesson_course_nonce']) && wp_verify_nonce($_POST['dfh_sample_lesson_course_nonce'], 'dfh_save_sample_lesson_course')) {
-        if (isset($_POST['sample_lesson_course'])) {
-            $course_id = absint($_POST['sample_lesson_course']);
-            if ($course_id) {
-                update_post_meta($post_id, 'sample_lesson_course', $course_id);
-            } else {
-                delete_post_meta($post_id, 'sample_lesson_course');
-            }
-        }
+    if (dfh_can_save($post_id, 'dfh_sample_lesson_course_nonce', 'dfh_save_sample_lesson_course') && null !== dfh_posted('sample_lesson_course')) {
+        dfh_save_meta($post_id, 'sample_lesson_course', absint(dfh_posted('sample_lesson_course')));
     }
 }
 add_action('save_post_lesson', 'dfh_save_lesson_meta_boxes');
@@ -237,28 +238,8 @@ function dfh_render_course_product_meta_box($post)
  */
 function dfh_save_course_product_meta($post_id)
 {
-    // Check nonce
-    if (!isset($_POST['dfh_course_product_nonce']) || !wp_verify_nonce($_POST['dfh_course_product_nonce'], 'dfh_save_course_product_meta')) {
-        return;
-    }
-
-    // Check user permissions
-    if (defined('DOING_AUTOSAVE') && DOING_AUTOSAVE) {
-        return;
-    }
-
-    if (!current_user_can('edit_post', $post_id)) {
-        return;
-    }
-
-    // Save or delete the product ID meta
-    if (isset($_POST['dfh_product_id'])) {
-        $product_id = sanitize_text_field($_POST['dfh_product_id']);
-        if (!empty($product_id)) {
-            update_post_meta($post_id, '_dfh_product_id', $product_id);
-        } else {
-            delete_post_meta($post_id, '_dfh_product_id');
-        }
+    if (dfh_can_save($post_id, 'dfh_course_product_nonce', 'dfh_save_course_product_meta') && null !== dfh_posted('dfh_product_id')) {
+        dfh_save_meta($post_id, '_dfh_product_id', absint(dfh_posted('dfh_product_id')));
     }
 }
 add_action('save_post_course', 'dfh_save_course_product_meta');
@@ -334,21 +315,8 @@ function dfh_render_download_file_meta_box($post)
 
 function dfh_save_download_file($post_id)
 {
-    if (!isset($_POST['dfh_download_file_nonce']) || !wp_verify_nonce($_POST['dfh_download_file_nonce'], 'dfh_save_download_file')) {
-        return;
-    }
-    if (defined('DOING_AUTOSAVE') && DOING_AUTOSAVE)
-        return;
-    if (!current_user_can('edit_post', $post_id))
-        return;
-
-    if (isset($_POST['dfh_download_attachment_id'])) {
-        $attachment_id = absint($_POST['dfh_download_attachment_id']);
-        if ($attachment_id) {
-            update_post_meta($post_id, '_dfh_download_attachment_id', $attachment_id);
-        } else {
-            delete_post_meta($post_id, '_dfh_download_attachment_id');
-        }
+    if (dfh_can_save($post_id, 'dfh_download_file_nonce', 'dfh_save_download_file') && null !== dfh_posted('dfh_download_attachment_id')) {
+        dfh_save_meta($post_id, '_dfh_download_attachment_id', absint(dfh_posted('dfh_download_attachment_id')));
     }
 }
 add_action('save_post_download', 'dfh_save_download_file');
@@ -416,20 +384,12 @@ function dfh_render_lesson_download_meta_box($post)
 
 function dfh_save_lesson_download($post_id)
 {
-    if (!isset($_POST['dfh_lesson_download_nonce']) || !wp_verify_nonce($_POST['dfh_lesson_download_nonce'], 'dfh_save_lesson_download')) {
+    if (!dfh_can_save($post_id, 'dfh_lesson_download_nonce', 'dfh_save_lesson_download')) {
         return;
     }
-    if (defined('DOING_AUTOSAVE') && DOING_AUTOSAVE)
-        return;
-    if (!current_user_can('edit_post', $post_id))
-        return;
-
-    if (isset($_POST['dfh_linked_download_ids']) && is_array($_POST['dfh_linked_download_ids'])) {
-        $download_ids = array_map('absint', $_POST['dfh_linked_download_ids']);
-        update_post_meta($post_id, '_dfh_linked_download_ids', $download_ids);
-    } else {
-        delete_post_meta($post_id, '_dfh_linked_download_ids');
-    }
+    // A multiple select sends nothing when none is chosen
+    $ids = dfh_posted('dfh_linked_download_ids');
+    dfh_save_meta($post_id, '_dfh_linked_download_ids', is_array($ids) ? array_values(array_filter(array_map('absint', $ids))) : array());
 }
 add_action('save_post_lesson', 'dfh_save_lesson_download');
 
@@ -473,20 +433,8 @@ function dfh_render_course_sample_meta_box($post)
 
 function dfh_save_course_sample($post_id)
 {
-    if (!isset($_POST['dfh_course_sample_nonce']) || !wp_verify_nonce($_POST['dfh_course_sample_nonce'], 'dfh_save_course_sample'))
-        return;
-    if (defined('DOING_AUTOSAVE') && DOING_AUTOSAVE)
-        return;
-    if (!current_user_can('edit_post', $post_id))
-        return;
-
-    if (isset($_POST['dfh_linked_sample_id'])) {
-        $sample_id = absint($_POST['dfh_linked_sample_id']);
-        if ($sample_id) {
-            update_post_meta($post_id, '_dfh_linked_sample_id', $sample_id);
-        } else {
-            delete_post_meta($post_id, '_dfh_linked_sample_id');
-        }
+    if (dfh_can_save($post_id, 'dfh_course_sample_nonce', 'dfh_save_course_sample') && null !== dfh_posted('dfh_linked_sample_id')) {
+        dfh_save_meta($post_id, '_dfh_linked_sample_id', absint(dfh_posted('dfh_linked_sample_id')));
     }
 }
 add_action('save_post_course', 'dfh_save_course_sample');
@@ -527,19 +475,14 @@ function dfh_render_testimonial_meta_box($post)
 
 function dfh_save_testimonial_meta($post_id)
 {
-    if (!isset($_POST['dfh_testimonial_nonce']) || !wp_verify_nonce($_POST['dfh_testimonial_nonce'], 'dfh_save_testimonial_meta')) {
+    if (!dfh_can_save($post_id, 'dfh_testimonial_nonce', 'dfh_save_testimonial_meta')) {
         return;
     }
-    if (defined('DOING_AUTOSAVE') && DOING_AUTOSAVE)
-        return;
-    if (!current_user_can('edit_post', $post_id))
-        return;
-
-    if (isset($_POST['dfh_testimonial_author_title'])) {
-        update_post_meta($post_id, '_dfh_testimonial_author_title', sanitize_text_field($_POST['dfh_testimonial_author_title']));
+    if (null !== dfh_posted('dfh_testimonial_author_title')) {
+        dfh_save_meta($post_id, '_dfh_testimonial_author_title', sanitize_text_field(dfh_posted('dfh_testimonial_author_title')));
     }
-    if (isset($_POST['dfh_testimonial_author_url'])) {
-        update_post_meta($post_id, '_dfh_testimonial_author_url', esc_url_raw($_POST['dfh_testimonial_author_url']));
+    if (null !== dfh_posted('dfh_testimonial_author_url')) {
+        dfh_save_meta($post_id, '_dfh_testimonial_author_url', esc_url_raw(dfh_posted('dfh_testimonial_author_url')));
     }
 }
 add_action('save_post_testimonial', 'dfh_save_testimonial_meta');

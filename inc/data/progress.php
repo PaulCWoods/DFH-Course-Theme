@@ -59,35 +59,6 @@ function dfh_get_student_current_lesson($user_id = 0)
 }
 
 /**
- * Record that a user has started a lesson (timestamped).
- * Stores an associative array in user meta `dfh_started_lessons` => [ lesson_id => timestamp ]
- */
-function dfh_mark_lesson_started($lesson_id, $user_id = 0)
-{
-    if (!$lesson_id) {
-        return false;
-    }
-    if (!$user_id) {
-        $user_id = get_current_user_id();
-    }
-    if (!$user_id) {
-        return false;
-    }
-
-    $timestamps = get_user_meta($user_id, 'dfh_started_lessons', true);
-    if (!is_array($timestamps)) {
-        $timestamps = array();
-    }
-
-    if (empty($timestamps[$lesson_id])) {
-        $timestamps[$lesson_id] = (int) current_time('timestamp');
-        update_user_meta($user_id, 'dfh_started_lessons', $timestamps);
-    }
-
-    return true;
-}
-
-/**
  * Internal: mark lesson completed for user and record a completion timestamp.
  * Returns true if the lesson was newly marked as complete, false if it already existed.
  */
@@ -123,36 +94,6 @@ function dfh_mark_lesson_completed($lesson_id, $user_id = 0)
     dfh_mark_course_completed_if_needed($lesson_id, $user_id);
 
     return $was_new;
-}
-
-/**
- * Get the started timestamp (integer) for a lesson for a user, or null.
- */
-function dfh_get_lesson_started_timestamp($lesson_id, $user_id = 0)
-{
-    if (!$user_id) {
-        $user_id = get_current_user_id();
-    }
-    $timestamps = get_user_meta($user_id, 'dfh_started_lessons', true);
-    if (is_array($timestamps) && isset($timestamps[$lesson_id])) {
-        return (int) $timestamps[$lesson_id];
-    }
-    return null;
-}
-
-/**
- * Get the completed timestamp (integer) for a lesson for a user, or null.
- */
-function dfh_get_lesson_completed_timestamp($lesson_id, $user_id = 0)
-{
-    if (!$user_id) {
-        $user_id = get_current_user_id();
-    }
-    $timestamps = get_user_meta($user_id, 'dfh_completed_lessons_timestamps', true);
-    if (is_array($timestamps) && isset($timestamps[$lesson_id])) {
-        return (int) $timestamps[$lesson_id];
-    }
-    return null;
 }
 
 /**

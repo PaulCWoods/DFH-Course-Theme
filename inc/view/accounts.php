@@ -1,42 +1,8 @@
 <?php
 /**
- * Accounts: the login screen, where students land after logging in, the
- * admin bar, and My account's login page.
+ * Accounts: where students land after logging in, the admin bar, and My
+ * account's login page.
  */
-
-/**
- * Style the native WordPress login/lost password screen to match theme branding.
- */
-function dfh_custom_login_styles()
-{
-    ?>
-    <style type="text/css">
-        .wp-login-logo {
-            display: none;
-        }
-
-        body.login {
-            background-color: #f9f9f9;
-            /* Match your background token */
-        }
-
-        body.login div#login h1 a {
-            background-image: url('<?php echo esc_url(get_stylesheet_directory_uri() . '/assets/images/logo.svg'); ?>');
-            background-size: contain;
-            width: 200px;
-            height: 60px;
-        }
-
-        /* Style form buttons to match your theme buttons */
-        body.login .button.button-primary {
-            background: var(--color-primary, #0073aa);
-            border-color: var(--color-primary, #0073aa);
-            box-shadow: none;
-        }
-    </style>
-    <?php
-}
-add_action('login_enqueue_scripts', 'dfh_custom_login_styles');
 
 /**
  * Redirect course students to the course page upon login instead of the WP Dashboard.

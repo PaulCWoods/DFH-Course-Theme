@@ -54,9 +54,9 @@ function dfh_save_extra_user_profile_fields($user_id)
 
     // Save student name
     if (isset($_POST['dfh_student_name'])) {
-        $student_name = sanitize_text_field($_POST['dfh_student_name']);
+        $student_name = sanitize_text_field(wp_unslash($_POST['dfh_student_name']));
         if (!empty($student_name)) {
-            update_user_meta($user_id, 'dfh_student_name', $student_name);
+            update_user_meta($user_id, 'dfh_student_name', wp_slash($student_name));
         } else {
             delete_user_meta($user_id, 'dfh_student_name');
         }

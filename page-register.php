@@ -11,11 +11,11 @@ $redirect_to = isset($_REQUEST['redirect_to']) ? esc_url_raw(wp_unslash($_REQUES
 $registration_error = '';
 
 if ('POST' === $_SERVER['REQUEST_METHOD'] && isset($_POST['dfh_register_nonce'])) {
-    if (wp_verify_nonce($_POST['dfh_register_nonce'], 'dfh_register_action')) {
-        $username = sanitize_user($_POST['user_login']);
-        $email = sanitize_email($_POST['user_email']);
+    if (wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['dfh_register_nonce'])), 'dfh_register_action')) {
+        $username = sanitize_user(wp_unslash($_POST['user_login']));
+        $email = sanitize_email(wp_unslash($_POST['user_email']));
         $password = $_POST['user_pass'];
-        $display_name = isset($_POST['dfh_student_name']) ? sanitize_text_field($_POST['dfh_student_name']) : '';
+        $display_name = isset($_POST['dfh_student_name']) ? sanitize_text_field(wp_unslash($_POST['dfh_student_name'])) : '';
 
         if (empty($username) || empty($email) || empty($password)) {
             $registration_error = 'Enter a username, an email address and a password.';
@@ -30,7 +30,7 @@ if ('POST' === $_SERVER['REQUEST_METHOD'] && isset($_POST['dfh_register_nonce'])
                 $registration_error = $user_id->get_error_message();
             } else {
                 if (!empty($display_name)) {
-                    update_user_meta($user_id, 'dfh_student_name', $display_name);
+                    update_user_meta($user_id, 'dfh_student_name', wp_slash($display_name));
                 }
                 wp_set_current_user($user_id);
                 wp_set_auth_cookie($user_id);

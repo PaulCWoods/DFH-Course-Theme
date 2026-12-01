@@ -19,7 +19,7 @@ function dfh_add_student_role()
         )
     );
 }
-add_action('init', 'dfh_add_student_role');
+add_action('after_switch_theme', 'dfh_add_student_role');
 
 /**
  * Every lesson open to anyone, for working on the templates: only on a local

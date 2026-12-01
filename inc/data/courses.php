@@ -40,34 +40,6 @@ function dfh_get_lesson_hierarchy_number($post_id = null)
     return !empty($numbers) ? implode('.', $numbers) : '';
 }
 
-function dfh_get_lesson_code($post_id = null)
-{
-    if (!$post_id) {
-        $post = get_post();
-        $post_id = $post ? $post->ID : null;
-    }
-
-    if (!$post_id) {
-        return '';
-    }
-
-    if (function_exists('get_field')) {
-        $m = get_field('lesson_module', $post_id);
-        $c = get_field('lesson_chapter', $post_id);
-        $p = get_field('lesson_page', $post_id);
-    } else {
-        $m = get_post_meta($post_id, 'lesson_module', true);
-        $c = get_post_meta($post_id, 'lesson_chapter', true);
-        $p = get_post_meta($post_id, 'lesson_page', true);
-    }
-
-    if ($m && $c && $p) {
-        return sprintf('%d.%d.%d', (int) $m, (int) $c, (int) $p);
-    }
-
-    return dfh_get_lesson_hierarchy_number($post_id);
-}
-
 /**
  * Recursively flattens the hierarchical lesson tree into an ordered array of IDs.
  */
