@@ -21,6 +21,7 @@
 @import url("wordpress.css") layer(reset);
 @import url("tokens.css") layer(tokens);
 
+@import url("components/certificate.css") layer(site);
 @import url("components/form.css") layer(site);
 @import url("components/lesson-page.css") layer(site);
 @import url("components/woocommerce.css") layer(site);
