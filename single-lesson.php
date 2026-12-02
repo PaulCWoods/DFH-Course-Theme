@@ -3,15 +3,39 @@ $lesson_id = get_the_ID();
 $user_id = get_current_user_id();
 $course_id = dfh_lesson_course_id($lesson_id, $user_id);
 
-// Only students enrolled in the lesson's course can read it
+// Only students enrolled in the lesson's course can read it, unless it's
+// free. An old link to a lesson that was free says until when, and where to
+// go next: the course, the newsletter, or the lesson that's free now.
 if (!dfh_user_can_read_lesson($lesson_id)) {
+    $free_until = dfh_lesson_free_until($lesson_id);
+    $free_now = $course_id ? dfh_free_lessons_in_course($course_id) : array();
     get_header();
     get_template_part('content', 'course-header');
     ?>
     <main class="main" id="main">
         <article class="article prose font-sizing-fluid wrapper">
-            <h1>Student-only content</h1>
-            <p>You need to be enrolled in the course to view this lesson.</p>
+            <?php if ($free_until): ?>
+                <h1><?php the_title(); ?></h1>
+                <div class="banner banner--info prose-end">
+                    <span class="icon-box" aria-hidden="true"><svg class="icon" width="1em" height="1em" aria-hidden="true" focusable="false"><use href="#info" /></svg></span>
+                    <div class="banner__body">
+                        <p class="text font-bold">This lesson was free to read until <?php echo esc_html(wp_date(get_option('date_format'), $free_until)); ?>.</p>
+                        <p class="small-text">It's part of <?php echo $course_id ? esc_html(get_the_title($course_id)) : 'the course'; ?>. Get the course to read it, or subscribe to the newsletter to hear when another lesson is free.</p>
+                        <div class="cluster mt-sm">
+                            <?php if ($course_id): ?>
+                                <a class="button button--strong button--accent" href="<?php echo esc_url(get_permalink($course_id)); ?>"><span>Get the course</span></a>
+                            <?php endif; ?>
+                            <a class="button" href="https://buttondown.com/designforhumans"><span>Subscribe</span></a>
+                            <?php if ($free_now): ?>
+                                <a class="button" href="<?php echo esc_url(get_permalink($free_now[0])); ?>"><span>Read the free lesson: <?php echo esc_html(get_the_title($free_now[0])); ?></span></a>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+                </div>
+            <?php else: ?>
+                <h1>Student-only content</h1>
+                <p>You need to be enrolled in the course to view this lesson.</p>
+            <?php endif; ?>
             <?php if (!is_user_logged_in()): ?>
                 <p><a href="<?php echo esc_url(home_url('/login/')); ?>" class="button button--strong button--accent"><span>Log
                             in</span></a>
@@ -40,6 +64,11 @@ $is_bookmarked = dfh_is_lesson_bookmarked($lesson_id);
 $playback_id = get_post_meta($lesson_id, 'mux_playback_id', true);
 $lesson_code = dfh_get_lesson_hierarchy_number();
 $course_lessons = $course_id ? dfh_get_course_lesson_ids($course_id) : dfh_get_ordered_lesson_tree(0);
+
+// A free lesson, read by someone without the course: as the sample was, with
+// no progress, bookmark or Complete (they need the course), and an
+// invitation to get the course at the end
+$free_visitor = dfh_lesson_is_free($lesson_id) && !dfh_user_has_course_access($user_id, $course_id);
 
 // The breadcrumb goes up a level: the parent lesson, else the course
 $parent_id = wp_get_post_parent_id($lesson_id);
@@ -88,12 +117,15 @@ get_header();
     'up_url' => $up_url,
     'up_title' => $up_title,
     'playback_id' => $playback_id,
-    'progress' => true,
+    'progress' => !$free_visitor,
 )); ?>
 <main class="main main--flush" id="main">
     <article id="post-<?php the_ID(); ?>" <?php post_class('stack gap-0 min-h-full'); ?>>
         <header class="lesson-header prose font-sizing-fluid bg-darker color-scheme-dark">
             <div class="wrapper">
+                <?php if ($free_visitor): ?>
+                    <p class="small-heading">Free lesson</p>
+                <?php endif; ?>
                 <h1 class="lesson-header__title"><?php the_title(); ?></h1>
                 <?php
                 $lesson_subtitle = function_exists('get_field') ? get_field('subtitle') : get_post_meta($lesson_id, 'subtitle', true);
@@ -113,6 +145,7 @@ get_header();
             <div class="wrapper article__main">
                 <div class="lesson-body article__body prose font-sizing-fluid"><?php the_content(); ?></div>
                 <aside class="lesson-aside article__aside stack gap-cushion-lg rule" aria-label="Lesson resources">
+                    <?php if (!$free_visitor): ?>
                     <div class="lesson-bookmark print:hide">
                         <?php // The label says the state ("Bookmarked"), so this isn't a pressed toggle ?>
                         <button type="button" id="dfh-bookmark-btn"
@@ -129,6 +162,7 @@ get_header();
                             </svg>
                         </button>
                     </div>
+                    <?php endif; ?>
                     <?php get_template_part('content', 'lesson-resources', array('lesson_id' => $lesson_id)); ?>
                 </aside>
             </div>
@@ -145,6 +179,18 @@ get_header();
                     </nav>
                 </section>
             <?php endif; ?>
+            <?php if ($free_visitor): ?>
+                <section class="wrapper stack mt-auto" aria-labelledby="free-lesson-next">
+                    <h2 class="heading" id="free-lesson-next">Enjoyed this lesson?</h2>
+                    <p class="text">It's one of <?php echo esc_html(count($course_lessons)); ?> lessons in <?php echo $course_id ? esc_html(get_the_title($course_id)) : 'the course'; ?>. Get the course to read the rest and keep track of your progress.</p>
+                    <div class="cluster">
+                        <a href="<?php echo esc_url($course_id ? get_permalink($course_id) : home_url('/')); ?>" class="button button--strong button--accent">
+                            <span>Get the course</span>
+                            <svg class="icon icon--dir" width="1em" height="1em" aria-hidden="true" focusable="false"><use href="#arrow-right" /></svg>
+                        </a>
+                    </div>
+                </section>
+            <?php else: ?>
             <div class="wrapper mt-auto">
                 <div class="cluster cluster--end">
                     <?php if ($adjacent['previous']): ?>
@@ -170,8 +216,10 @@ get_header();
                     </button>
                 </div>
             </div>
+            <?php endif; ?>
         </div>
     </article>
+    <?php if (!$free_visitor): ?>
     <dialog id="course-progress" class="dialog dialog--drawer" aria-labelledby="course-progress-title" closedby="any">
         <article class="card">
             <header class="card__header">
@@ -214,6 +262,7 @@ get_header();
             </footer>
         </article>
     </dialog>
+    <?php endif; ?>
     <div class="toast-stack" popover="manual" role="status" aria-label="Notifications" id="dfh-toasts"></div>
 </main>
 <?php

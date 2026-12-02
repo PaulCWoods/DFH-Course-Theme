@@ -175,14 +175,16 @@ get_template_part('content', 'course-header');
                 <h2 id="course-about-heading" class="heading">About this course</h2>
                 <?php the_content(); ?>
                 <?php
-                $sample_id = get_post_meta($course_id, '_dfh_linked_sample_id', true);
+                // A taste of the course: the lesson that's free now, else the sample
+                $free_now = dfh_free_lessons_in_course($course_id);
+                $sample_id = $free_now ? $free_now[0] : get_post_meta($course_id, '_dfh_linked_sample_id', true);
                 if ($sample_id && !$has_access): ?>
                     <div class="button-group mt-cushion prose-end">
                         <a href="<?php echo esc_url(get_permalink($sample_id)); ?>" class="button">
                             <svg class="icon" width="1em" height="1em" aria-hidden="true" focusable="false">
                                 <use href="#search" />
                             </svg>
-                            <span>Read a free sample</span>
+                            <span><?php echo $free_now ? 'Read a free lesson: ' . esc_html(get_the_title($sample_id)) : 'Read a free sample'; ?></span>
                         </a>
                     </div>
                 <?php endif; ?>
