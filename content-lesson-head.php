@@ -2,7 +2,7 @@
 /**
  * The lesson header: the lesson's number, a breadcrumb up a level that
  * gives way to the lesson's title as the page scrolls, the video toggle and
- * the progress panel's Button. Used by the lesson and the sample lesson.
+ * the progress panel's Button. Used by the lesson.
  *
  * $args: code, up_url, up_title, playback_id, progress (show the panel's
  * Button).

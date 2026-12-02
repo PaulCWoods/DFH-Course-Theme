@@ -1,8 +1,7 @@
 <?php
 /**
  * A lesson's resources, in its aside: key statistics, further reading and
- * downloads, each shown only when the lesson has some. Used by the lesson
- * and the sample lesson.
+ * downloads, each shown only when the lesson has some.
  */
 $lesson_id = $args['lesson_id'] ?? get_the_ID();
 

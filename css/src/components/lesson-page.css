@@ -72,7 +72,7 @@
   text-overflow: ellipsis;
 }
 
-/* Without a lesson number (the sample), the titles start at the bar's edge */
+/* Without a lesson number, the titles start at the bar's edge */
 .lesson-head__nav:first-child > * {
   padding-inline-start: 0;
 }
@@ -188,38 +188,12 @@
 }
 
 /* --------------------------------------------------------------------------
-   Lesson content: the sample's overlay, and the classes lessons set in the
-   editor. WordPress's blocks are in blocks/.
+   Lesson content: the classes lessons set in the editor. WordPress's blocks are in blocks/.
    -------------------------------------------------------------------------- */
 
 .lesson-body {
   &:empty {
     display: none;
-  }
-
-  /* The sample fades out under a note that the rest needs the course */
-  &.\+sample {
-    position: relative;
-
-    .lesson-body__sample-text {
-      display: flex;
-      align-items: flex-end;
-      justify-content: center;
-      min-block-size: calc(var(--spacing-block-2xs) * 1.5);
-      max-inline-size: none;
-      padding: var(--spacing-cushion);
-      text-align: center;
-      text-wrap: balance;
-      background-image: linear-gradient(transparent, var(--surface) 50%);
-      position: absolute;
-      inset-block-end: 0;
-      inset-inline: 0;
-
-      span {
-        padding: var(--spacing);
-        border: var(--border);
-      }
-    }
   }
 
   ul.check-list {

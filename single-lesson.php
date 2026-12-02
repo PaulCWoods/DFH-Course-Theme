@@ -65,7 +65,7 @@ $playback_id = get_post_meta($lesson_id, 'mux_playback_id', true);
 $lesson_code = dfh_get_lesson_hierarchy_number();
 $course_lessons = $course_id ? dfh_get_course_lesson_ids($course_id) : dfh_get_ordered_lesson_tree(0);
 
-// A free lesson, read by someone without the course: as the sample was, with
+// A free lesson, read by someone without the course: with
 // no progress, bookmark or Complete (they need the course), and an
 // invitation to get the course at the end
 $free_visitor = dfh_lesson_is_free($lesson_id) && !dfh_user_has_course_access($user_id, $course_id);

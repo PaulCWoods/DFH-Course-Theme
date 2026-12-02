@@ -35,13 +35,11 @@ function dfh_lesson_tree_context($course_id = 0)
     );
 }
 
-/* What a student can do with a lesson: read it, not yet, or only see it.
-   A free lesson can be read by anyone, so it's a link for everyone who
-   hasn't completed it or isn't on it */
+/* What a student can do with a lesson: read it, not yet, or only see it */
 function dfh_lesson_state($lesson_id, $context)
 {
     if (!$context['access']) {
-        return dfh_lesson_is_free($lesson_id) ? 'free' : 'listed';
+        return 'listed';
     }
     $is_active = $context['active'] && (int) $context['active'] === (int) $lesson_id;
     if (dfh_is_lesson_completed($lesson_id)) {
@@ -49,9 +47,6 @@ function dfh_lesson_state($lesson_id, $context)
     }
     if ($is_active) {
         return 'in-progress';
-    }
-    if (dfh_lesson_is_free($lesson_id)) {
-        return 'free';
     }
     return $context['open'] ? 'open' : 'locked';
 }
@@ -75,7 +70,6 @@ function dfh_lesson_status_html($state)
     $statuses = array(
         'complete' => '<span class="status status--plain status--success"><svg class="icon" width="1em" height="1em" aria-hidden="true" focusable="false"><use href="#check" /></svg><span class="status__text">Complete</span></span>',
         'in-progress' => '<span class="status status--plain status--accent"><span class="status__text">In progress</span></span>',
-        'free' => '<span class="status status--plain status--info"><span class="status__text">Free</span></span>',
     );
     return $statuses[$state] ?? '';
 }
@@ -151,7 +145,7 @@ function dfh_render_course_plan($course_id)
     foreach (dfh_get_root_lesson_ids($roots) as $root_id) {
         $state = dfh_lesson_state($root_id, $context);
         $title = dfh_lesson_label_html($root_id);
-        if (in_array($state, array('complete', 'in-progress', 'open', 'free'), true)) {
+        if (in_array($state, array('complete', 'in-progress', 'open'), true)) {
             $title = '<a class="link link--plain" href="' . esc_url(get_permalink($root_id)) . '">' . $title . '</a>';
         } elseif ('locked' === $state) {
             $title .= '<span class="sr-only">, locked</span>';

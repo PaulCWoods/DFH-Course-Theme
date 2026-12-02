@@ -43,7 +43,7 @@ function dfh_enqueue_scripts()
         dfh_enqueue_theme_script('dfh-lesson', 'lesson.js');
         wp_add_inline_script('dfh-lesson', 'window.dfhLesson = ' . wp_json_encode(array('ajaxUrl' => admin_url('admin-ajax.php'))) . ';', 'before');
     }
-    if (($readable_lesson || is_singular('sample-lesson')) && get_post_meta(get_queried_object_id(), 'mux_playback_id', true)) {
+    if ($readable_lesson && get_post_meta(get_queried_object_id(), 'mux_playback_id', true)) {
         wp_enqueue_script('mux-player', 'https://cdn.jsdelivr.net/npm/@mux/mux-player@3.14.1', array(), null, array('strategy' => 'defer', 'in_footer' => true));
         dfh_enqueue_theme_script('dfh-video-toggle', 'video-toggle.js');
     }
@@ -52,3 +52,21 @@ function dfh_enqueue_scripts()
     }
 }
 add_action('wp_enqueue_scripts', 'dfh_enqueue_scripts');
+
+/**
+ * Umami visitor counts: no cookies, nothing stored on the device. The
+ * course shares the docs' website id (Umami Cloud's free plan counts one
+ * website), so filter by hostname in Umami. data-domains counts the live
+ * site only, so the local site never sends a visit. UTM tags on newsletter
+ * links (dfh_free_lesson_share_url()) show up as campaigns.
+ */
+function dfh_umami()
+{
+    wp_print_script_tag(array(
+        'src' => 'https://cloud.umami.is/script.js',
+        'defer' => true,
+        'data-website-id' => '7584a422-4fbc-49ae-86e8-c549eb817998',
+        'data-domains' => 'courses.designforhumans.blog',
+    ));
+}
+add_action('wp_head', 'dfh_umami');

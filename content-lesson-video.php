@@ -1,8 +1,7 @@
 <?php
 /**
- * The lesson's video, when it has one (Mux). Used by the lesson and the
- * sample lesson; the header's toggle keeps it in view on narrow touch
- * screens.
+ * The lesson's video, when it has one (Mux). The header's toggle keeps it
+ * in view on narrow touch screens.
  */
 $playback_id = $args['playback_id'] ?? '';
 ?>
