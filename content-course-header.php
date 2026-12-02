@@ -3,7 +3,9 @@
  * The site header: the brand, then the visitor's links (their account, their
  * cart when it has something in it, log out; or log in).
  */
-$cart_count = function_exists('WC') && WC()->cart ? WC()->cart->get_cart_contents_count() : 0;
+// WooCommerce's links, and none of them while it's switched off (for an update)
+$has_shop = function_exists('WC');
+$cart_count = $has_shop && WC()->cart ? WC()->cart->get_cart_contents_count() : 0;
 $current = function ($is_current) {
     return $is_current ? ' aria-current="page"' : '';
 };
@@ -19,7 +21,7 @@ $current = function ($is_current) {
         </a>
         <nav class="header__nav tab-list tab-list--plain tab-list--scrollable" aria-label="Account">
             <ul>
-                <?php if (is_user_logged_in()): ?>
+                <?php if ($has_shop && is_user_logged_in()): ?>
                     <li><a class="tab" href="<?php echo esc_url(wc_get_page_permalink('myaccount')); ?>"<?php echo $current(is_account_page()); ?>><span class="tab__text">Account</span></a></li>
                 <?php endif; ?>
                 <?php if ($cart_count): ?>

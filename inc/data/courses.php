@@ -5,6 +5,15 @@
  * belongs to.
  */
 
+/**
+ * The one order for lessons among their siblings: the Order attribute, then
+ * the title. Numbering, the tree, reading order and unlocking all use it.
+ */
+function dfh_lesson_order()
+{
+    return array('menu_order' => 'ASC', 'title' => 'ASC');
+}
+
 function dfh_get_lesson_hierarchy_number($post_id = null)
 {
     $post = get_post($post_id);
@@ -28,8 +37,7 @@ function dfh_get_lesson_hierarchy_number($post_id = null)
             'post_type' => 'lesson',
             'posts_per_page' => -1,
             'post_parent' => $current_post->post_parent,
-            'orderby' => 'menu_order title',
-            'order' => 'ASC',
+            'orderby' => dfh_lesson_order(),
             'fields' => 'ids',
         ));
 
@@ -49,7 +57,7 @@ function dfh_get_ordered_lesson_tree($parent_id = 0, &$flattened = array())
         'post_type' => 'lesson',
         'post_status' => 'publish',
         'posts_per_page' => -1,
-        'orderby' => array('menu_order' => 'ASC', 'date' => 'ASC'),
+        'orderby' => dfh_lesson_order(),
         'post_parent' => $parent_id,
     );
 
@@ -84,8 +92,7 @@ function dfh_get_lesson_children($parent_id)
         'post_type' => 'lesson',
         'post_parent' => $parent_id,
         'posts_per_page' => -1,
-        'orderby' => 'menu_order title',
-        'order' => 'ASC',
+        'orderby' => dfh_lesson_order(),
         'fields' => 'ids',
     ));
 }
@@ -129,36 +136,14 @@ function dfh_get_courses_for_lesson($lesson_id)
 
     $matched = array();
     foreach ($courses as $course_id) {
-        // Support both ACF stored arrays and plain postmeta
-        $roots = array();
-        if (function_exists('get_field')) {
-            $roots = get_field('course_root_lessons', $course_id);
-        }
-        if (empty($roots)) {
-            $roots = get_post_meta($course_id, 'course_root_lessons', true);
-        }
-        if (!is_array($roots)) {
-            // Could be single ID or CSV; normalize
-            if (empty($roots)) {
-                $roots = array();
-            } elseif (is_numeric($roots)) {
-                $roots = array((int) $roots);
-            } elseif (is_string($roots)) {
-                $parts = preg_split('/\s*,\s*|\s+/u', trim($roots));
-                $roots = array_map('intval', $parts);
-            } else {
-                $roots = array();
-            }
-        }
-
+        $roots = dfh_get_course_root_ids($course_id);
         if (empty($roots)) {
             continue;
         }
 
         $ancestors = get_post_ancestors($lesson_id);
         foreach ($roots as $root_id) {
-            $root_id = (int) $root_id;
-            if ($root_id === (int) $lesson_id || in_array($root_id, $ancestors, true)) {
+            if ($root_id === (int) $lesson_id || in_array($root_id, array_map('intval', $ancestors), true)) {
                 $matched[] = $course_id;
                 break;
             }

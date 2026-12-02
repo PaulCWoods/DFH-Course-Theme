@@ -104,72 +104,45 @@ function dfh_mark_lesson_completed($lesson_id, $user_id = 0)
 }
 
 /**
- * For each course that the lesson belongs to, if all its lessons are completed by the user,
- * set/update a per-user course completion timestamp stored in `dfh_course_completed_at` (assoc array course_id => timestamp).
+ * Whether a student has finished a course: every lesson in it, its root
+ * lessons included (dfh_get_course_lesson_ids()). The course page, the home
+ * page, the completion date and the certificate all ask this.
+ */
+function dfh_user_completed_course($course_id, $user_id = 0)
+{
+    $lessons = array_map('intval', dfh_get_course_lesson_ids($course_id));
+    return $lessons && !array_diff($lessons, array_map('intval', dfh_get_completed_lessons($user_id)));
+}
+
+/**
+ * When a student finished a course (a timestamp in the site's time zone, as
+ * date_i18n() takes it), or null if they haven't.
+ */
+function dfh_course_completed_at($course_id, $user_id = 0)
+{
+    $user_id = $user_id ?: get_current_user_id();
+    $times = $user_id ? get_user_meta($user_id, 'dfh_course_completed_at', true) : array();
+    return is_array($times) && !empty($times[$course_id]) ? (int) $times[$course_id] : null;
+}
+
+/**
+ * Record the date a student finishes each course the lesson belongs to, the
+ * first time they finish it.
  */
 function dfh_mark_course_completed_if_needed($lesson_id, $user_id = 0)
 {
-    if (!$user_id) {
-        $user_id = get_current_user_id();
-    }
+    $user_id = $user_id ?: get_current_user_id();
     if (!$user_id) {
         return;
     }
-
-    $courses = dfh_get_courses_for_lesson($lesson_id);
-    if (empty($courses)) {
-        return;
-    }
-
-    $completed = dfh_get_completed_lessons($user_id);
-
-    foreach ($courses as $course_id) {
-        // Gather all lessons for this course from its root lessons
-        $roots = get_field('course_root_lessons', $course_id);
-        if (empty($roots)) {
-            $roots = get_post_meta($course_id, 'course_root_lessons', true);
-        }
-        if (!is_array($roots)) {
-            if (is_numeric($roots)) {
-                $roots = array((int) $roots);
-            } elseif (is_string($roots)) {
-                $parts = preg_split('/\s*,\s*|\s+/u', trim($roots));
-                $roots = array_map('intval', $parts);
-            } else {
-                $roots = array();
-            }
-        }
-
-        $course_lessons = array();
-        foreach ($roots as $r) {
-            $course_lessons = array_merge($course_lessons, dfh_get_ordered_lesson_tree((int) $r));
-        }
-        $course_lessons = array_values(array_unique($course_lessons));
-
-        if (empty($course_lessons)) {
+    foreach (dfh_get_courses_for_lesson($lesson_id) as $course_id) {
+        if (dfh_course_completed_at($course_id, $user_id) || !dfh_user_completed_course($course_id, $user_id)) {
             continue;
         }
-
-        // If every lesson in course_lessons is in $completed, mark course completed
-        $all_done = true;
-        $completed_int = array_map('intval', $completed);
-        foreach ($course_lessons as $lid) {
-            if (!in_array((int) $lid, $completed_int, true)) {
-                $all_done = false;
-                break;
-            }
-        }
-
-        if ($all_done) {
-            $course_timestamps = get_user_meta($user_id, 'dfh_course_completed_at', true);
-            if (!is_array($course_timestamps)) {
-                $course_timestamps = array();
-            }
-            if (empty($course_timestamps[$course_id])) {
-                $course_timestamps[$course_id] = (int) current_time('timestamp');
-                update_user_meta($user_id, 'dfh_course_completed_at', $course_timestamps);
-            }
-        }
+        $times = get_user_meta($user_id, 'dfh_course_completed_at', true);
+        $times = is_array($times) ? $times : array();
+        $times[$course_id] = (int) current_time('timestamp');
+        update_user_meta($user_id, 'dfh_course_completed_at', $times);
     }
 }
 

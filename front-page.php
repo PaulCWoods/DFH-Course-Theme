@@ -39,10 +39,6 @@ $courses_query = new WP_Query(array(
     'no_found_rows' => true,
     'update_post_term_meta_cache' => false,
 ));
-$completed_courses = $user_id ? get_user_meta($user_id, 'dfh_course_completed_at', true) : array();
-if (!is_array($completed_courses)) {
-    $completed_courses = array();
-}
 
 $testimonials = get_posts(array(
     'post_type' => 'testimonial',
@@ -106,7 +102,7 @@ get_header();
                                     <header class="card__header">
                                         <h3 class="card__title heading"><a class="link link--plain link--stretched"
                                                 href="<?php the_permalink(); ?>"><?php the_title(); ?></a></h3>
-                                        <?php if (!empty($completed_courses[$course_id])): ?>
+                                        <?php if ($user_id && dfh_user_completed_course($course_id, $user_id)): ?>
                                             <span class="status status--success"><svg class="icon" width="1em" height="1em"
                                                     aria-hidden="true" focusable="false">
                                                     <use href="#check" />

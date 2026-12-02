@@ -133,11 +133,11 @@ get_template_part('content', 'course-header');
                     <p class="small-heading text-muted">Welcome back,
                         <?php echo esc_html($user_name); ?>
                     </p>
-                    <h2 id="course-dynamic-info" class="heading" id="course-progress-heading">Your progress:
+                    <h2 id="course-dynamic-info" class="heading">Your progress:
                         <?php echo esc_html($progress_percent); ?>% complete
                     </h2>
                     <progress class="progress" max="100" value="<?php echo esc_attr($progress_percent); ?>"
-                        aria-labelledby="course-progress-heading">
+                        aria-labelledby="course-dynamic-info">
                         <?php echo esc_html($progress_percent); ?>%
                     </progress>
                     <div class="button-group">
@@ -154,7 +154,7 @@ get_template_part('content', 'course-header');
                     <p class="small-heading text-muted">Welcome,
                         <?php echo esc_html($user_name); ?>
                     </p>
-                    <h2 class="heading">Ready to begin?</h2>
+                    <h2 id="course-dynamic-info" class="heading">Ready to begin?</h2>
                     <?php if ($all_lessons): ?>
                         <p class="text text-muted">Go straight to the first lesson.</p>
                         <div class="button-group">
