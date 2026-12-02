@@ -26,6 +26,7 @@ function dfh_lesson_theme_class($number)
  */
 function dfh_lesson_tree_context($course_id = 0)
 {
+    dfh_prime_lessons();
     $access = dfh_user_has_course_access(0, $course_id);
     return array(
         'active' => $access ? dfh_get_student_current_lesson($course_id) : false,
