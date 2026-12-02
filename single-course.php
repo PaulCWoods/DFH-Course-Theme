@@ -78,8 +78,7 @@ get_template_part('content', 'course-header');
                     <h2 id="course-dynamic-info" class="heading">Ready to start learning?</h2>
                     <p class="text text-muted">
                         <?php if ($course_product): ?>
-                            Create an account to enrol (
-                            <?php echo wp_kses_post($course_product->get_price_html()); ?>).
+                            Create an account to enrol (<?php echo wp_kses_post($course_product->get_price_html()); ?>).
                         <?php else: ?>
                             Create an account to see the whole course.
                         <?php endif; ?>
