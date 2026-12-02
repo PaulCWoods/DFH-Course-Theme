@@ -14,7 +14,6 @@ foreach (array(
     'data/fields',
     'data/courses',
     'data/access',
-    'data/upgrade',
     'data/progress',
     'data/ajax',
     'data/protection',
