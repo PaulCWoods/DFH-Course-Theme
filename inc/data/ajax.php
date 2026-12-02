@@ -4,36 +4,48 @@
  */
 
 /**
- * 7. AJAX Handler to Mark Lesson Complete & Return Next URL
+ * The lesson a request is about, if the student can read it: a published
+ * lesson in a course they have. Answers with an error and stops otherwise.
+ */
+function dfh_requested_lesson()
+{
+    $lesson_id = isset($_POST['lesson_id']) ? absint($_POST['lesson_id']) : 0;
+    $lesson = $lesson_id ? get_post($lesson_id) : null;
+
+    if (!get_current_user_id() || !$lesson || 'lesson' !== $lesson->post_type || 'publish' !== $lesson->post_status) {
+        wp_send_json_error(array('message' => 'Invalid request.'), 400);
+    }
+    if (!dfh_user_can_read_lesson($lesson)) {
+        wp_send_json_error(array('message' => 'You need the course to do that.'), 403);
+    }
+    return $lesson->ID;
+}
+
+/**
+ * Mark a lesson complete and answer with where to go next: the next lesson
+ * in its course, else the course page. Only a lesson the student has
+ * reached (dfh_student_can_open_lesson()) can be completed.
  */
 function dfh_ajax_mark_lesson_complete()
 {
     check_ajax_referer('dfh_progress_nonce', 'nonce');
-
+    $lesson_id = dfh_requested_lesson();
     $user_id = get_current_user_id();
-    $lesson_id = isset($_POST['lesson_id']) ? intval($_POST['lesson_id']) : 0;
+    $course_id = dfh_lesson_course_id($lesson_id, $user_id);
 
-    if (!$user_id || !$lesson_id) {
-        wp_send_json_error(array('message' => 'Invalid request.'));
+    if (!dfh_student_can_open_lesson($lesson_id, $course_id, $user_id)) {
+        wp_send_json_error(array('message' => "You haven't reached this lesson yet."), 403);
     }
-    // Record completion and timestamps using helper (handles per-lesson and per-course timestamps)
+
     dfh_mark_lesson_completed($lesson_id, $user_id);
 
-    // Determine next lesson in tree sequence
-    $adjacent = dfh_get_adjacent_lesson($lesson_id);
-    $next_url = '';
-
-    if (!empty($adjacent['next'])) {
+    $adjacent = dfh_get_adjacent_lesson($lesson_id, $course_id);
+    if ($adjacent['next']) {
         $next_url = get_permalink($adjacent['next']);
+    } elseif ($course_id) {
+        $next_url = get_permalink($course_id);
     } else {
-        // If no next lesson, try to return to the Course page that contains this lesson
-        $courses = dfh_get_courses_for_lesson($lesson_id);
-        if (!empty($courses)) {
-            $next_url = get_permalink((int) $courses[0]);
-        } else {
-            // Fallback to course archive
-            $next_url = get_post_type_archive_link('course');
-        }
+        $next_url = home_url('/');
     }
 
     wp_send_json_success(array(
@@ -50,12 +62,8 @@ function dfh_ajax_toggle_bookmark()
 {
     check_ajax_referer('dfh_bookmark_nonce', 'nonce');
 
+    $lesson_id = dfh_requested_lesson();
     $user_id = get_current_user_id();
-    $lesson_id = isset($_POST['lesson_id']) ? intval($_POST['lesson_id']) : 0;
-
-    if (!$user_id || !$lesson_id) {
-        wp_send_json_error(array('message' => 'Invalid request.'));
-    }
 
     $bookmarks = dfh_get_bookmarked_lessons($user_id);
     $is_bookmarked = false;

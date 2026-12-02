@@ -30,32 +30,39 @@ function dfh_is_lesson_completed($lesson_id, $user_id = 0)
 }
 
 /**
- * Find the student's current active lesson (the first uncompleted lesson in sequence).
- * Returns the lesson Post ID, or the first lesson if none started, or false if all complete.
+ * A student's current lesson in a course: the first in reading order they
+ * haven't completed, 'completed' when they've done them all, or false when
+ * the course has no lessons. Each course unlocks on its own; without a
+ * course (a lesson in none), the whole tree is the order.
  */
-function dfh_get_student_current_lesson($user_id = 0)
+function dfh_get_student_current_lesson($course_id = 0, $user_id = 0)
 {
-    if (!$user_id) {
-        $user_id = get_current_user_id();
-    }
-
-    // Get all published lessons in hierarchical order
-    $all_lessons = dfh_get_ordered_lesson_tree(0);
-    if (empty($all_lessons)) {
+    $lessons = array_map('intval', $course_id ? dfh_get_course_lesson_ids($course_id) : dfh_get_ordered_lesson_tree(0));
+    if (!$lessons) {
         return false;
     }
-
-    $completed = dfh_get_completed_lessons($user_id);
-
-    // Find the first lesson in the tree that is NOT in the completed array
-    foreach ($all_lessons as $lesson_id) {
-        if (!in_array((int) $lesson_id, array_map('intval', $completed), true)) {
-            return $lesson_id; // This is their active "in-progress" lesson
+    $completed = array_map('intval', dfh_get_completed_lessons($user_id));
+    foreach ($lessons as $lesson_id) {
+        if (!in_array($lesson_id, $completed, true)) {
+            return $lesson_id;
         }
     }
-
-    // If all lessons are completed, return 'completed'
     return 'completed';
+}
+
+/**
+ * Whether a student can open a lesson in a course: one they've completed or
+ * their current one. Administrators and the local switch open every lesson.
+ * Reading it at all needs the course (dfh_user_can_read_lesson()).
+ */
+function dfh_student_can_open_lesson($lesson_id, $course_id = 0, $user_id = 0)
+{
+    $user_id = $user_id ?: get_current_user_id();
+    if (dfh_lessons_open() || user_can($user_id, 'manage_options')) {
+        return true;
+    }
+    return dfh_is_lesson_completed($lesson_id, $user_id)
+        || (int) dfh_get_student_current_lesson($course_id, $user_id) === (int) $lesson_id;
 }
 
 /**

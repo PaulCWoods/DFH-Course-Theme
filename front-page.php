@@ -6,14 +6,19 @@
 
 $user_id = get_current_user_id();
 
-// The course to carry on with, once a student has finished a lesson
+// The course to carry on with: the first one the student has started and
+// not finished
 $resume_url = '';
-if ($user_id && dfh_get_completed_lessons($user_id)) {
-    $active_lesson = dfh_get_student_current_lesson();
-    if (is_int($active_lesson) && $active_lesson > 0) {
-        $lesson_courses = dfh_get_courses_for_lesson($active_lesson);
-        if ($lesson_courses) {
-            $resume_url = get_permalink((int) $lesson_courses[0]);
+$completed = $user_id ? array_map('intval', dfh_get_completed_lessons($user_id)) : array();
+if ($completed) {
+    foreach (get_posts(array('post_type' => 'course', 'numberposts' => -1, 'orderby' => 'menu_order title', 'order' => 'ASC', 'fields' => 'ids')) as $course_id) {
+        if (!dfh_user_has_course_access($user_id, $course_id)) {
+            continue;
+        }
+        $started = array_intersect(array_map('intval', dfh_get_course_lesson_ids($course_id)), $completed);
+        if ($started && is_int(dfh_get_student_current_lesson($course_id, $user_id))) {
+            $resume_url = get_permalink($course_id);
+            break;
         }
     }
 }

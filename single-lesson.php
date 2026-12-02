@@ -1,9 +1,10 @@
 <?php
 $lesson_id = get_the_ID();
 $user_id = get_current_user_id();
+$course_id = dfh_lesson_course_id($lesson_id, $user_id);
 
-// 1. Gate check: Verify course access first
-if (!dfh_user_has_course_access()) {
+// Only students enrolled in the lesson's course can read it
+if (!dfh_user_can_read_lesson($lesson_id)) {
     get_header();
     get_template_part('content', 'course-header');
     ?>
@@ -23,40 +24,21 @@ if (!dfh_user_has_course_access()) {
     exit;
 }
 
-// 2. Progression Gate Check: Prevent URL manipulation skipping ahead
-// Administrators bypass this check so you can freely test or review any page.
-if (!user_can($user_id, 'administrator') && !dfh_lessons_open()) {
-    $is_completed = dfh_is_lesson_completed($lesson_id, $user_id);
-    $current_allowed_lesson = dfh_get_student_current_lesson($user_id);
-
-    // If the lesson is NOT completed AND is not their current active lesson, block access
-    // (If all lessons are complete, $current_allowed_lesson returns 'completed', meaning future icon--direct URLs are locked)
-    if (!$is_completed && (int) $current_allowed_lesson !== (int) $lesson_id) {
-        // Find where they are supposed to be (fallback to course archive or active lesson)
-        $redirect_url = home_url();
-        if (is_numeric($current_allowed_lesson)) {
-            $redirect_url = get_permalink($current_allowed_lesson);
-        } else {
-            // If course is fully completed, send them back to the first course page or home
-            $courses = dfh_get_courses_for_lesson($lesson_id);
-            if (!empty($courses)) {
-                $redirect_url = get_permalink($courses[0]);
-            }
-        }
-
-        wp_redirect($redirect_url);
-        exit;
-    }
+// Each course unlocks in order: a lesson the student hasn't reached sends
+// them to their current one (or the course page, once they've finished)
+if (!dfh_student_can_open_lesson($lesson_id, $course_id, $user_id)) {
+    $current = dfh_get_student_current_lesson($course_id, $user_id);
+    $redirect_url = is_int($current) ? get_permalink($current) : ($course_id ? get_permalink($course_id) : home_url('/'));
+    wp_safe_redirect($redirect_url);
+    exit;
 }
 
 // The lesson, its course and where it sits in it
-$adjacent = dfh_get_adjacent_lesson($lesson_id);
+$adjacent = dfh_get_adjacent_lesson($lesson_id, $course_id);
 $is_completed = dfh_is_lesson_completed($lesson_id);
 $is_bookmarked = dfh_is_lesson_bookmarked($lesson_id);
 $playback_id = get_post_meta($lesson_id, 'mux_playback_id', true);
 $lesson_code = dfh_get_lesson_hierarchy_number();
-$courses = dfh_get_courses_for_lesson($lesson_id);
-$course_id = $courses ? (int) $courses[0] : null;
 $course_lessons = $course_id ? dfh_get_course_lesson_ids($course_id) : dfh_get_ordered_lesson_tree(0);
 
 // The breadcrumb goes up a level: the parent lesson, else the course
@@ -153,7 +135,7 @@ get_header();
         </div>
         <div class="lesson-explore stack print:hide">
             <?php
-            $children_html = dfh_render_lesson_children($lesson_id);
+            $children_html = dfh_render_lesson_children($lesson_id, $course_id);
             if ($children_html): ?>
                 <section class="wrapper stack" aria-labelledby="lesson-children-heading">
                     <h2 class="heading" id="lesson-children-heading">Lessons in this section</h2>
@@ -219,7 +201,7 @@ get_header();
                         value="<?php echo esc_attr($progress_percent); ?>"><?php echo esc_html($progress_percent); ?>%</progress>
                 </div>
                 <nav class="navigation-tree navigation-tree--compact" aria-label="Lessons">
-                    <?php echo dfh_render_lesson_tree($course_id ? dfh_get_course_root_ids($course_id) : null); ?>
+                    <?php echo dfh_render_lesson_tree($course_id); ?>
                 </nav>
             </div>
             <footer class="card__footer">

@@ -1,36 +1,87 @@
 <?php
 /**
- * WooCommerce data: the course a product sells, access granted on purchase,
- * and virtual orders completed automatically.
+ * WooCommerce data: the course a product sells, enrolment on payment and
+ * its removal on a refund or cancellation, and virtual orders completed
+ * automatically.
  */
 
 /**
- * Automatically grant course access when a WooCommerce order is processing or completed.
+ * The courses an order sells, by the products in it.
+ */
+function dfh_courses_in_order($order)
+{
+    $courses = array();
+    foreach ($order->get_items() as $item) {
+        $course = dfh_course_for_product($item->get_product_id());
+        if ($course) {
+            $courses[$course->ID] = $item->get_product_id();
+        }
+    }
+    return $courses;
+}
+
+/**
+ * Enrol the customer in each course an order sells, once it's paid
+ * (processing or completed). On hold (a payment still clearing) gives no
+ * access: the course page says the payment is going through.
  */
 function dfh_grant_course_access_on_purchase($order_id)
 {
     $order = wc_get_order($order_id);
-    if (!$order) {
+    if (!$order || !$order->get_user_id()) {
         return;
     }
+    foreach (array_keys(dfh_courses_in_order($order)) as $course_id) {
+        dfh_enrol($order->get_user_id(), $course_id);
+    }
+}
+add_action('woocommerce_order_status_processing', 'dfh_grant_course_access_on_purchase');
+add_action('woocommerce_order_status_completed', 'dfh_grant_course_access_on_purchase');
 
-    $user_id = $order->get_user_id();
-    if (!$user_id) {
+/**
+ * Take a course away when its order is refunded in full or cancelled,
+ * unless another paid order still sells it to the same customer. Progress
+ * is kept, so buying again carries on where they left off.
+ */
+function dfh_revoke_course_access($order_id)
+{
+    $order = wc_get_order($order_id);
+    if (!$order || !$order->get_user_id()) {
         return;
     }
-
-    foreach ($order->get_items() as $item) {
-        $product_id = $item->get_product_id();
-
-        if (dfh_course_for_product($product_id)) {
-            update_user_meta($user_id, 'dfh_course_enrolled', '1');
+    foreach (dfh_courses_in_order($order) as $course_id => $product_id) {
+        if (!dfh_paid_order_for($order->get_user_id(), $product_id, array('processing', 'completed'), $order->get_id())) {
+            dfh_unenrol($order->get_user_id(), $course_id);
         }
     }
 }
+add_action('woocommerce_order_status_refunded', 'dfh_revoke_course_access');
+add_action('woocommerce_order_status_cancelled', 'dfh_revoke_course_access');
 
-// Listen to both processing and completed states so the user gets instant access
-add_action('woocommerce_order_status_processing', 'dfh_grant_course_access_on_purchase');
-add_action('woocommerce_order_status_completed', 'dfh_grant_course_access_on_purchase');
+/**
+ * A customer's most recent order for a product in the given statuses
+ * (paid ones by default), leaving one order out; or null.
+ */
+function dfh_paid_order_for($user_id, $product_id, $statuses = array('processing', 'completed'), $except_order_id = 0)
+{
+    if (!$user_id || !function_exists('wc_get_orders')) {
+        return null;
+    }
+    $orders = wc_get_orders(array(
+        'customer_id' => $user_id,
+        'status' => $statuses,
+        'limit' => -1,
+        'exclude' => $except_order_id ? array($except_order_id) : array(),
+    ));
+    foreach ($orders as $order) {
+        foreach ($order->get_items() as $item) {
+            if ((int) $item->get_product_id() === (int) $product_id) {
+                return $order;
+            }
+        }
+    }
+    return null;
+}
 
 /**
  * The course a WooCommerce product sells (the course's WooCommerce Product ID),

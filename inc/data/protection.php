@@ -16,8 +16,8 @@
 
 /**
  * Whether the current visitor may read a lesson: anyone who can edit it, and
- * anyone with access to the course. The single place to change when a lesson
- * can be opened to everyone.
+ * anyone enrolled in a course it belongs to (in any course, for a lesson in
+ * none). The single place to change when a lesson can be opened to everyone.
  */
 function dfh_user_can_read_lesson($post_id = null)
 {
@@ -25,7 +25,19 @@ function dfh_user_can_read_lesson($post_id = null)
     if (!$post || 'lesson' !== $post->post_type) {
         return true;
     }
-    return current_user_can('edit_post', $post->ID) || dfh_user_has_course_access();
+    if (current_user_can('edit_post', $post->ID)) {
+        return true;
+    }
+    $courses = dfh_get_courses_for_lesson($post->ID);
+    if (!$courses) {
+        return dfh_user_has_course_access();
+    }
+    foreach ($courses as $course_id) {
+        if (dfh_user_has_course_access(0, $course_id)) {
+            return true;
+        }
+    }
+    return false;
 }
 
 /* A lesson's content, for someone who can't read it, is nothing. Before

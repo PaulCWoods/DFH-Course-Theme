@@ -24,15 +24,13 @@ function dfh_lesson_theme_class($number)
  * The caller wraps the lists: a <nav class="navigation-tree"> where the
  * lessons can be opened, a <div class="navigation-tree"> otherwise.
  */
-function dfh_lesson_tree_context($active_lesson = null)
+function dfh_lesson_tree_context($course_id = 0)
 {
-    if (null === $active_lesson) {
-        $active_lesson = dfh_get_student_current_lesson();
-    }
+    $access = dfh_user_has_course_access(0, $course_id);
     return array(
-        'active' => $active_lesson,
-        'access' => dfh_user_has_course_access(),
-        'open' => dfh_lessons_open() || current_user_can('administrator'),
+        'active' => $access ? dfh_get_student_current_lesson($course_id) : false,
+        'access' => $access,
+        'open' => dfh_lessons_open() || current_user_can('manage_options'),
     );
 }
 
@@ -120,14 +118,17 @@ function dfh_render_lesson_list($lesson_ids, $context, $divided = false)
     return $output . '</ol>';
 }
 
-function dfh_render_lesson_children($parent_id, $active_lesson = null)
+/* A lesson's children, in the course it's read in */
+function dfh_render_lesson_children($parent_id, $course_id = 0)
 {
-    return dfh_render_lesson_list(dfh_get_lesson_children($parent_id), dfh_lesson_tree_context($active_lesson));
+    return dfh_render_lesson_list(dfh_get_lesson_children($parent_id), dfh_lesson_tree_context($course_id));
 }
 
-function dfh_render_lesson_tree($roots = null, $active_lesson = null)
+/* A course's lessons (every top-level lesson, without a course) */
+function dfh_render_lesson_tree($course_id = 0)
 {
-    return dfh_render_lesson_list(dfh_get_root_lesson_ids($roots), dfh_lesson_tree_context($active_lesson), true);
+    $roots = $course_id ? dfh_get_course_root_ids($course_id) : null;
+    return dfh_render_lesson_list(dfh_get_root_lesson_ids($roots), dfh_lesson_tree_context($course_id), true);
 }
 
 /**
@@ -135,9 +136,10 @@ function dfh_render_lesson_tree($roots = null, $active_lesson = null)
  * with the root as its title and its lessons as a Navigation Tree. The
  * caller wraps it in a <nav> when the lessons can be opened.
  */
-function dfh_render_course_plan($roots = null, $active_lesson = null)
+function dfh_render_course_plan($course_id)
 {
-    $context = dfh_lesson_tree_context($active_lesson);
+    $context = dfh_lesson_tree_context($course_id);
+    $roots = dfh_get_course_root_ids($course_id);
     $output = '<ol class="grid grid--2-col grid--sm" role="list">';
     foreach (dfh_get_root_lesson_ids($roots) as $root_id) {
         $state = dfh_lesson_state($root_id, $context);

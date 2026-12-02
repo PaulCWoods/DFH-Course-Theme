@@ -12,28 +12,16 @@ $root_lesson_ids = dfh_get_course_root_ids($course_id);
 $course_closed = function_exists('get_field') ? get_field('course_closed', $course_id) : get_post_meta($course_id, 'course_closed', true);
 $course_closed = in_array($course_closed, array(true, 1, '1', 'true'), true);
 
-// The linked WooCommerce product, so a pending order can be found
+// The course's WooCommerce product, for its price and a payment still clearing
 $woo_product_id = get_post_meta($course_id, '_dfh_product_id', true);
-$course_product = $woo_product_id ? wc_get_product($woo_product_id) : false;
+$course_product = $woo_product_id && function_exists('wc_get_product') ? wc_get_product($woo_product_id) : false;
 
 $has_access = dfh_user_has_course_access($user_id, $course_id);
 
-// A payment that is still clearing grants access, so nobody sees a buy
-// Button for a course they've paid for
-$has_pending_order = false;
-if ($user_id && !empty($woo_product_id) && !$has_access) {
-    $pending_orders = wc_get_orders(array(
-        'customer_id' => $user_id,
-        'status' => array('processing', 'on-hold'),
-        'limit' => 1,
-        'product_id' => $woo_product_id,
-    ));
-    if (!empty($pending_orders)) {
-        $has_pending_order = true;
-        update_user_meta($user_id, 'dfh_course_enrolled', '1');
-        $has_access = true;
-    }
-}
+// An order on hold (a payment still clearing) gives no access yet, but the
+// page says it's going through rather than offering to sell it again
+$has_pending_order = $user_id && $woo_product_id && !$has_access
+    && dfh_paid_order_for($user_id, $woo_product_id, array('on-hold'));
 
 // Progress through the course
 $all_lessons = array_map('intval', dfh_get_course_lesson_ids($course_id));
@@ -42,18 +30,8 @@ $completed_lessons = array_map('intval', dfh_get_completed_lessons($user_id));
 $completed_count = count(array_intersect($completed_lessons, $all_lessons));
 $progress_percent = $total_lessons ? round($completed_count / $total_lessons * 100) : 0;
 
-$active_lesson_status = false;
-if (is_user_logged_in() && $has_access) {
-    foreach ($all_lessons as $lesson_id) {
-        if (!in_array($lesson_id, $completed_lessons, true)) {
-            $active_lesson_status = $lesson_id;
-            break;
-        }
-    }
-    if (!$active_lesson_status && $total_lessons > 0) {
-        $active_lesson_status = 'completed';
-    }
-}
+// The student's current lesson, or 'completed'
+$active_lesson_status = $has_access ? dfh_get_student_current_lesson($course_id, $user_id) : false;
 
 $current_user = wp_get_current_user();
 $user_name = $current_user->ID ? ($current_user->display_name ?: $current_user->user_login) : '';
@@ -83,7 +61,7 @@ get_template_part('content', 'course-header');
                     <h2 id="course-dynamic-info" class="heading">Coming soon</h2>
                     <p class="text text-muted">This course isn't open yet. Check back soon.</p>
 
-                <?php elseif ($has_pending_order && !$has_access): ?>
+                <?php elseif ($has_pending_order): ?>
                     <p class="small-heading text-muted">Welcome,
                         <?php echo esc_html($user_name); ?>
                     </p>
@@ -219,10 +197,10 @@ get_template_part('content', 'course-header');
                 <?php if ($root_lesson_ids): ?>
                     <?php if ($has_access): ?>
                         <nav aria-labelledby="course-plan-heading">
-                            <?php echo dfh_render_course_plan($root_lesson_ids, $active_lesson_status); ?>
+                            <?php echo dfh_render_course_plan($course_id); ?>
                         </nav>
                     <?php else: ?>
-                        <?php echo dfh_render_course_plan($root_lesson_ids, $active_lesson_status); ?>
+                        <?php echo dfh_render_course_plan($course_id); ?>
                     <?php endif; ?>
                 <?php endif; ?>
             </div>

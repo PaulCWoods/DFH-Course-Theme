@@ -24,7 +24,7 @@ if (empty($product) || !$product->is_visible()) {
 
 $course = dfh_course_for_product($product->get_id());
 $user_id = get_current_user_id();
-$has_access = $user_id && dfh_user_has_course_access($user_id);
+$has_access = $user_id && $course && dfh_user_has_course_access($user_id, $course->ID);
 $image_id = $course && has_post_thumbnail($course) ? get_post_thumbnail_id($course) : $product->get_image_id();
 ?>
 <li>

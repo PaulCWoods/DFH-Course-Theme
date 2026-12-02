@@ -64,28 +64,18 @@ function dfh_get_ordered_lesson_tree($parent_id = 0, &$flattened = array())
 }
 
 /**
- * Find the Next and Previous lesson relative to a current lesson ID in the tree
+ * The lessons either side of a lesson in its course's reading order (or in
+ * the whole tree, for a lesson in no course): next and previous IDs, or null.
  */
-function dfh_get_adjacent_lesson($current_lesson_id)
+function dfh_get_adjacent_lesson($current_lesson_id, $course_id = 0)
 {
-    $all_lessons = dfh_get_ordered_lesson_tree(0);
-    $currentIndex = array_search((int) $current_lesson_id, array_map('intval', $all_lessons), true);
+    $lessons = array_map('intval', $course_id ? dfh_get_course_lesson_ids($course_id) : dfh_get_ordered_lesson_tree(0));
+    $index = array_search((int) $current_lesson_id, $lessons, true);
 
-    $result = array(
-        'next' => null,
-        'previous' => null,
+    return array(
+        'next' => false !== $index ? ($lessons[$index + 1] ?? null) : null,
+        'previous' => false !== $index && $index > 0 ? $lessons[$index - 1] : null,
     );
-
-    if (false !== $currentIndex) {
-        if (isset($all_lessons[$currentIndex + 1])) {
-            $result['next'] = $all_lessons[$currentIndex + 1];
-        }
-        if (isset($all_lessons[$currentIndex - 1])) {
-            $result['previous'] = $all_lessons[$currentIndex - 1];
-        }
-    }
-
-    return $result;
 }
 
 function dfh_get_lesson_children($parent_id)
@@ -125,6 +115,11 @@ function dfh_get_root_lesson_ids($roots)
  */
 function dfh_get_courses_for_lesson($lesson_id)
 {
+    static $found = array();
+    if (isset($found[(int) $lesson_id])) {
+        return $found[(int) $lesson_id];
+    }
+
     $courses = get_posts(array(
         'post_type' => 'course',
         'posts_per_page' => -1,
@@ -170,7 +165,22 @@ function dfh_get_courses_for_lesson($lesson_id)
         }
     }
 
-    return array_values(array_unique($matched));
+    return $found[(int) $lesson_id] = array_values(array_unique($matched));
+}
+
+/**
+ * The course a lesson is read in: the first of its courses the user has,
+ * else its first course, else 0 (a lesson in no course).
+ */
+function dfh_lesson_course_id($lesson_id, $user_id = 0)
+{
+    $courses = dfh_get_courses_for_lesson($lesson_id);
+    foreach ($courses as $course_id) {
+        if (dfh_user_has_course_access($user_id, $course_id)) {
+            return (int) $course_id;
+        }
+    }
+    return $courses ? (int) $courses[0] : 0;
 }
 
 /**
